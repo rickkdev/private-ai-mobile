@@ -120,7 +120,8 @@ export function createProvider(
         if (chunk.error) throw new Error(`${name} returned a streaming error`);
         const choice = chunk.choices?.[0];
         if (!choice) continue;
-        if (choice.finish_reason === "stop" || choice.finish_reason === "tool_calls") finished = true;
+        if (choice.finish_reason === "stop" || choice.finish_reason === "tool_calls" ||
+          (!tool && choice.finish_reason === "length")) finished = true;
         if (choice.delta?.content) yield { type: "text.delta", text: choice.delta.content };
         for (const part of choice.delta?.tool_calls ?? []) {
           const call = calls.get(part.index) ?? { id: "", name: "", arguments: "" };

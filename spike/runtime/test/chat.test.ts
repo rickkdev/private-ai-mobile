@@ -16,13 +16,13 @@ function request(provider = "venice", origin?: string) {
   });
 }
 
-it("sends bot instructions and recent turns to the chosen provider and streams NDJSON", async () => {
+it.each(["stop", "length"])("sends context and streams a complete reply on finish_reason=%s", async (finishReason) => {
   const transport = vi.fn(async (_url, init) => {
     expect(JSON.parse(init.body)).toMatchObject({ messages, stream: true });
     expect(JSON.parse(init.body)).not.toHaveProperty("tools");
     return new Response([
       'data: {"choices":[{"delta":{"content":"Take the train"}}]}',
-      'data: {"choices":[{"finish_reason":"stop"}]}',
+      `data: ${JSON.stringify({ choices: [{ finish_reason: finishReason }] })}`,
       "data: [DONE]",
     ].join("\n\n") + "\n\n");
   });
