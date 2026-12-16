@@ -5,8 +5,10 @@ export type RunEvent =
   | { type: "run.completed" }
   | { type: "run.failed"; message: string };
 
+export type ChatMessage = { role: "system" | "user" | "assistant"; content: string };
+
 export interface Provider {
-  stream(prompt: string, tool: boolean, signal: AbortSignal): AsyncIterable<RunEvent>;
+  stream(prompt: string | ChatMessage[], tool: boolean, signal: AbortSignal): AsyncIterable<RunEvent>;
 }
 
 export const providers = {
@@ -101,7 +103,7 @@ export function createProvider(
         signal,
         body: JSON.stringify({
           model: env[config.modelOverride] ?? config.model,
-          messages: [{ role: "user", content: prompt }],
+          messages: typeof prompt === "string" ? [{ role: "user", content: prompt }] : prompt,
           stream: true,
           max_tokens: 512,
           ...(tool ? { tools: [toolDefinition], tool_choice: "auto" } : {}),
@@ -118,7 +120,8 @@ export function createProvider(
         if (chunk.error) throw new Error(`${name} returned a streaming error`);
         const choice = chunk.choices?.[0];
         if (!choice) continue;
-        if (choice.finish_reason === "stop" || choice.finish_reason === "tool_calls") finished = true;
+        if (choice.finish_reason === "stop" || choice.finish_reason === "tool_calls" ||
+          (!tool && choice.finish_reason === "length")) finished = true;
         if (choice.delta?.content) yield { type: "text.delta", text: choice.delta.content };
         for (const part of choice.delta?.tool_calls ?? []) {
           const call = calls.get(part.index) ?? { id: "", name: "", arguments: "" };

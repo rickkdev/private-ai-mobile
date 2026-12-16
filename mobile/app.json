@@ -1,0 +1,15 @@
+{
+  "expo": {
+    "name": "Private AI",
+    "slug": "private-ai-mobile",
+    "scheme": "private-ai-mobile",
+    "version": "0.1.0",
+    "userInterfaceStyle": "dark",
+    "ios": {
+      "bundleIdentifier": "dev.rickkdev.private-ai-mobile",
+      "infoPlist": {
+        "NSMicrophoneUsageDescription": "Turn speech into editable draft text on this device."
+      }
+    }
+  }
+}
