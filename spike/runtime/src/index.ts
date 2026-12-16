@@ -1,3 +1,4 @@
+import { chat } from "./chat";
 import { readDelegation, startDelegation, type DelegationEnv } from "./delegation";
 import { providerProbe } from "./probe";
 import type { ProviderEnv } from "./providers";
@@ -10,6 +11,7 @@ export default {
     if (url.hostname !== "localhost" && url.hostname !== "127.0.0.1") {
       return new Response("Local spike only", { status: 404 });
     }
+    if (url.pathname === "/chat") return chat(request, env);
     if (request.method === "POST" && request.headers.has("Origin")) {
       return new Response("Use the local command line", { status: 403 });
     }

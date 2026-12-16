@@ -5,8 +5,10 @@ export type RunEvent =
   | { type: "run.completed" }
   | { type: "run.failed"; message: string };
 
+export type ChatMessage = { role: "system" | "user" | "assistant"; content: string };
+
 export interface Provider {
-  stream(prompt: string, tool: boolean, signal: AbortSignal): AsyncIterable<RunEvent>;
+  stream(prompt: string | ChatMessage[], tool: boolean, signal: AbortSignal): AsyncIterable<RunEvent>;
 }
 
 export const providers = {
@@ -101,7 +103,7 @@ export function createProvider(
         signal,
         body: JSON.stringify({
           model: env[config.modelOverride] ?? config.model,
-          messages: [{ role: "user", content: prompt }],
+          messages: typeof prompt === "string" ? [{ role: "user", content: prompt }] : prompt,
           stream: true,
           max_tokens: 512,
           ...(tool ? { tools: [toolDefinition], tool_choice: "auto" } : {}),
