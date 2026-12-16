@@ -1,3 +1,56 @@
+# Phase 2 progress
+
+## Milestone 1: topic bots and conversation
+
+- Revisited the public [Grok Bot reference](https://grokbot.com/): distinct bots have recurring roles and work can be handed off. This is a public product-site review, not a walkthrough of Rick's intended in-app screens. The two interaction alternatives were presented in Phase 1 (see below). Phase 2 uses the supplied defaults: persistent topic bots, a conversation-first layout, and inline task cards when delegation is added in Phase 3. No task cards or delegation controls are included in Phase 2.
+- The Expo workspace creates bots with a name, optional instructions, and a provider. Each bot has a message history and an independent draft stored in SQLite on native and local storage on web. Replies arrive incrementally. Stop retains partial text, and an interrupted reply is not silently marked complete or automatically resent after reopening.
+- The local-only Worker accepts a bounded recent conversation and streams NDJSON using the Phase 1 Venice or Nous Portal adapter. Keys stay on the Worker. Local preview uses a deterministic stream without calling a provider. The default native preview can run entirely offline; the browser preview exercises the real local Worker connection.
+
+## Milestone 2: iPhone dictation
+
+- Added an iOS 26+ Expo module that uses Apple SpeechAnalyzer and SpeechTranscriber with microphone buffers held in memory. The app has no audio-file recording, upload or cloud transcription fallback. Apple may need to download language assets before first use.
+- The composer defaults to the device locale, with **EN** (`en-US`) and **DE** (`de-DE`) overrides. The UI shows setup/download progress, recording time and live text. **Stop dictation** finalizes into the editable draft; **Cancel dictation**, an interruption or a failure leaves the prior text alone. Only **Send** submits text. Unsupported devices retain the text composer.
+
+## Phase 2 verification and blockers
+
+| Check | Evidence |
+| --- | --- |
+| Expo TypeScript and JS tests (Node 24.22.3) | `npm run typecheck` exited 0; `npm test`: 8 passed, 0 failed. Tests cover draft/partial recovery, stream stop and framing, locale selection, stale dictation events, and appending finalized text. |
+| Expo web export | `npm run build:web`: `Exported: dist` (397 KB JS bundle). |
+| Worker regression tests and dry run | `npm run typecheck` exited 0; `npm test`: 3 files, 14 tests passed; `npm run build`: `Total Upload: 15.50 KiB / gzip: 5.01 KiB`. |
+| Native module discovery | `npx expo-modules-autolinking resolve --platform apple` found the `PrivateAIDictation` pod and `PrivateAIDictationModule` class. This does not compile Swift or prove dictation works on-device. |
+| Browser smoke test | Created two bots, completed one streamed reply, stopped a second with partial text visible, reloaded, and reopened the conversation with both replies and its unsent draft intact. The browser correctly indicated dictation was unavailable. |
+
+- A 50-second browser smoke-test recording was captured with chapters for bot creation, streaming and stopping, draft recovery, and the bot list. It does not show native dictation.
+- Native Swift compilation, microphone/asset behavior, keyboard/scroll, and offline dictation are **not verified** on this Linux machine. Use an iOS 26+ physical iPhone and Xcode 26+ to run the checks below. No device speech accuracy or latency numbers have been measured.
+- `npm run probe:live` skipped both providers because no keys were configured. Better evidence for live traffic requires Rick's local keys and an opted-in, potentially billed call. No hosted services or data were used.
+- The Expo dependency install reported 19 advisories (16 moderate, 3 high). No forced dependency upgrades were applied; review the audit before distribution. This is a local prototype, not a production release.
+
+## Phase 2: test locally
+
+Use Node.js 24 LTS. From the repository root, on the Phase 2 branch:
+
+```sh
+(cd spike/runtime && npm ci && npm run typecheck && npm test && npm run build)
+(cd mobile && npm ci && npm run typecheck && npm test && npm run build:web)
+```
+
+**Browser, no keys required**
+
+1. In one terminal: `cd spike/runtime && npm run dev`. Keep the Worker bound to loopback on port 8787. In a second terminal: `cd mobile && npm run web`. Open `http://localhost:8081`; the Worker only permits these loopback development origins.
+2. Choose **New bot**, name it **Weekend planner**, optionally add instructions, and leave **Local preview** selected. Create the bot. Send a message and watch the reply appear in pieces.
+3. Send another message and tap **Stop reply** before completion. Type a third message without sending; reload, reopen the bot, and check the completed reply, stopped reply, and unsent draft. Create a second bot and check that its history and draft are separate.
+4. To opt into live calls, put `VENICE_API_KEY` and/or `NOUS_API_KEY` in the ignored `spike/runtime/.dev.vars` file (do not commit it), restart Wrangler, and create a bot selecting the matching provider. Send a test message and a follow-up. Reviewed text, recent turns, and bot instructions are shared with the chosen provider. Leave the Worker on loopback; do not expose it on the LAN or deploy it as-is.
+
+**Physical iPhone, no keys or local Worker required**
+
+1. On a Mac with Xcode 26+ and a connected, trusted iOS 26+ iPhone, run `cd mobile && npm ci` if not installed, then `npx expo run:ios --device --configuration Release`. Select the iPhone. If signing is not configured, open the generated `mobile/ios/*.xcworkspace` in Xcode and select your development team for the app target, then repeat. The Release configuration embeds JS so a Metro connection is not required during the airplane-mode test. Do not use Expo Go for this native module.
+2. Create a **Local preview** bot. With the keyboard shown, check that the composer and Send remain reachable. Send enough messages to scroll, then confirm new deltas follow only while near the bottom. Start a reply and stop it, leave a typed draft, force-quit and reopen, then verify history, partial text, and draft recovery. Try scrolling while the keyboard is open.
+3. Type a prefix into the draft. With internet available, tap **Mic**, grant microphone access, and observe the device locale. Check **EN** and **DE** separately; wait for any language-asset download, speak, tap **Stop dictation**, and verify live text becomes an editable addition to the draft without sending. Repeat after switching off cellular and Wi-Fi in Airplane Mode. Try English, German, mixed speech, technical names, pauses and background noise. Note the model/iOS version, supported locales, correction effort, and time from Stop to finalized text; do not log test audio or transcripts.
+4. Try **Cancel dictation**, microphone permission denied in Settings, an incoming call, and a Bluetooth/input change. Verify the mic stops on failure/interruption; prior typed and finalized text remains; you can retry or keep typing. Edit the draft, then tap **Send** explicitly. Configure an unsupported device locale if possible and verify the explanation and EN/DE overrides without any cloud fallback.
+
+For live provider testing on macOS with an **iOS simulator**, start the loopback Worker, run `cd mobile && npx expo run:ios`, then choose Venice or Nous. Loopback on a physical iPhone points to the phone, so that local live-provider test uses web or simulator, not the physical-device setup above.
+
 # Phase 1 progress
 
 ## Milestone 1: provider adapters
