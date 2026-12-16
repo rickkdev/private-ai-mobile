@@ -1,0 +1,16 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "private-ai-native-runtime-spike",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": false,
+  "preview_urls": false,
+  "workflows": [
+    { "name": "spike-parent", "binding": "PARENT", "class_name": "ParentWorkflow" },
+    { "name": "spike-child", "binding": "CHILD", "class_name": "ChildWorkflow" }
+  ],
+  "durable_objects": {
+    "bindings": [{ "name": "RUN_EVENTS", "class_name": "RunEvents" }]
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["RunEvents"] }]
+}

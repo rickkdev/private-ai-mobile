@@ -4,7 +4,7 @@ Build an iOS app that demonstrates Rick's product and engineering judgment to Ve
 
 Start with cloud models, persistent topic bots, long conversations, delegated tasks, and scheduled work. Keep the architecture open to on-device inference later.
 
-Status: planning. Implementation has not started. Grok Bot is the main UX reference. Rick's upcoming feedback will guide improvements beyond that reference.
+Status: phase 1 runtime validation in progress (see [progress.md](progress.md)). Grok Bot is the main UX reference. Rick's upcoming feedback will guide improvements beyond that reference.
 
 ## Product direction
 
@@ -146,10 +146,10 @@ Initial target: Supabase Free plus Cloudflare Workers Paid, starting at $5 per m
 
 - [ ] Prove a streamed reply and a tool call using Venice.
 - [ ] Repeat using Nous Portal.
-- [ ] Run a delegated task through the proposed Cloudflare execution path.
-- [ ] Evaluate Deep Agents compatibility and compare Hermes Agent's integration options if Nous becomes the primary target.
-- [ ] Verify checkpoint recovery and reconnect behavior.
-- [ ] Record the chosen runtime and any hosting change.
+- [x] Run a delegated task through the proposed Cloudflare execution path (verified locally with Wrangler).
+- [x] Evaluate Deep Agents compatibility and compare Hermes Agent's integration options if Nous becomes the primary target (local spike and documentation review).
+- [x] Verify checkpoint recovery and reconnect behavior (step retry and event replay verified locally).
+- [x] Record the chosen runtime and any hosting change (Workers and Workflows retained; no hosting change).
 - [ ] Validate the native Expo speech module, device and locale support, and language-asset setup on iPhone.
 
 ### 2. Establish the mobile experience
